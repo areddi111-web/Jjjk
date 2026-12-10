@@ -1,0 +1,40 @@
+name: Build APK
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check project.zip is uploaded
+        run: |
+          if [ ! -f project.zip ]; then
+            echo "project.zip was not found in the repository root. Upload it first."
+            exit 1
+          fi
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Unpack project
+        run: unzip -q project.zip -d src
+
+      - name: Build debug APK
+        working-directory: src/MobileVRViewer
+        run: gradle --no-daemon assembleDebug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: MobileVRViewer-apk
+          path: src/MobileVRViewer/app/build/outputs/apk/debug/*.apk
